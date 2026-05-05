@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Real-time multimodal voice assistant with streaming pipeline, latency monitoring, circuit breakers, and graceful degradation">
+  <title>Real-Time Voice Assistant — Streaming Pipeline Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header" id="app-header">
+      <div class="app-logo">
+        <div class="app-logo-icon">🎙️</div>
+        <div>
+          <div class="app-title">Voice Assistant</div>
+          <div class="app-subtitle">Real-Time Streaming Pipeline</div>
+        </div>
+      </div>
+      <div class="connection-status" id="connection-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="connection-label">Disconnected</span>
+      </div>
+    </header>
+
+    <!-- Degradation Banner -->
+    <div class="degradation-banner" id="degradation-banner">
+      <div class="degradation-icon">⚠️</div>
+      <div class="degradation-text" id="degradation-text">
+        <strong>Degraded Mode</strong> — Some services are experiencing issues.
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="main-grid">
+      <!-- Voice Control -->
+      <section class="card voice-section" id="voice-section">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">🎤</span> Voice Control
+          </h2>
+          <span class="card-badge badge-info" id="voice-mode-badge">READY</span>
+        </div>
+
+        <!-- Input Waveform -->
+        <div class="waveform-container" id="input-waveform-container">
+          <span class="waveform-label">Input</span>
+          <canvas id="input-waveform"></canvas>
+        </div>
+
+        <!-- Output Waveform -->
+        <div class="waveform-container" id="output-waveform-container">
+          <span class="waveform-label">Output</span>
+          <canvas id="output-waveform"></canvas>
+        </div>
+
+        <!-- Controls -->
+        <div class="voice-controls">
+          <button class="btn-record" id="btn-record" title="Press to speak">
+            <div class="record-dot"></div>
+          </button>
+          <div class="voice-status" id="voice-status">
+            Press the button or type below to interact
+          </div>
+        </div>
+
+        <!-- Text Input Fallback -->
+        <div class="text-input-container">
+          <input type="text" class="text-input" id="text-input"
+                 placeholder="Type a message (mic fallback)..."
+                 autocomplete="off">
+          <button class="btn-send" id="btn-send">Send</button>
+        </div>
+      </section>
+
+      <!-- Conversation -->
+      <section class="card conversation-section" id="conversation-section">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">💬</span> Conversation
+          </h2>
+          <span class="card-badge badge-info" id="message-count">0 messages</span>
+        </div>
+        <div class="conversation-list" id="conversation-list">
+          <div class="empty-conversation" id="empty-conversation">
+            <div class="empty-conversation-icon">🗣️</div>
+            <div>Start speaking or type a message</div>
+            <div style="font-size: 0.75rem; margin-top: 8px; color: var(--text-muted)">
+              Audio → STT → LLM → TTS → Playback
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Latency Dashboard -->
+      <section class="card latency-section" id="latency-section">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">📊</span> Latency Dashboard
+          </h2>
+          <span class="card-badge badge-info" id="e2e-latency">— ms</span>
+        </div>
+
+        <!-- Pipeline Flow Visualization -->
+        <div class="pipeline-flow" id="pipeline-flow">
+          <div class="pipeline-stage" id="stage-capture" data-stage="capture">
+            <span class="pipeline-stage-icon">🎙️</span>
+            <span class="pipeline-stage-name">Capture</span>
+            <span class="pipeline-stage-latency">—</span>
+          </div>
+          <div class="pipeline-arrow" id="arrow-1">→</div>
+          <div class="pipeline-stage" id="stage-stt" data-stage="stt">
+            <span class="pipeline-stage-icon">📝</span>
+            <span class="pipeline-stage-name">STT</span>
+            <span class="pipeline-stage-latency">—</span>
+          </div>
+          <div class="pipeline-arrow" id="arrow-2">→</div>
+          <div class="pipeline-stage" id="stage-llm" data-stage="llm">
+            <span class="pipeline-stage-icon">🧠</span>
+            <span class="pipeline-stage-name">LLM</span>
+            <span class="pipeline-stage-latency">—</span>
+          </div>
+          <div class="pipeline-arrow" id="arrow-3">→</div>
+          <div class="pipeline-stage" id="stage-tts" data-stage="tts">
+            <span class="pipeline-stage-icon">🔊</span>
+            <span class="pipeline-stage-name">TTS</span>
+            <span class="pipeline-stage-latency">—</span>
+          </div>
+          <div class="pipeline-arrow" id="arrow-4">→</div>
+          <div class="pipeline-stage" id="stage-playback" data-stage="playback">
+            <span class="pipeline-stage-icon">🎧</span>
+            <span class="pipeline-stage-name">Play</span>
+            <span class="pipeline-stage-latency">—</span>
+          </div>
+        </div>
+
+        <!-- Latency Bars -->
+        <div class="latency-bars" id="latency-bars">
+          <div class="latency-bar-item" data-stage="stt">
+            <div class="latency-bar-header">
+              <span class="latency-bar-label">Speech-to-Text</span>
+              <span class="latency-bar-value" id="bar-stt-value">— ms</span>
+            </div>
+            <div class="latency-bar-track">
+              <div class="latency-bar-fill good" id="bar-stt-fill" style="width: 0%"></div>
+              <div class="latency-bar-budget" id="bar-stt-budget"></div>
+            </div>
+          </div>
+          <div class="latency-bar-item" data-stage="llm">
+            <div class="latency-bar-header">
+              <span class="latency-bar-label">LLM Inference</span>
+              <span class="latency-bar-value" id="bar-llm-value">— ms</span>
+            </div>
+            <div class="latency-bar-track">
+              <div class="latency-bar-fill good" id="bar-llm-fill" style="width: 0%"></div>
+              <div class="latency-bar-budget" id="bar-llm-budget"></div>
+            </div>
+          </div>
+          <div class="latency-bar-item" data-stage="tts">
+            <div class="latency-bar-header">
+              <span class="latency-bar-label">Text-to-Speech</span>
+              <span class="latency-bar-value" id="bar-tts-value">— ms</span>
+            </div>
+            <div class="latency-bar-track">
+              <div class="latency-bar-fill good" id="bar-tts-fill" style="width: 0%"></div>
+              <div class="latency-bar-budget" id="bar-tts-budget"></div>
+            </div>
+          </div>
+          <div class="latency-bar-item" data-stage="e2e">
+            <div class="latency-bar-header">
+              <span class="latency-bar-label">End-to-End</span>
+              <span class="latency-bar-value" id="bar-e2e-value">— ms</span>
+            </div>
+            <div class="latency-bar-track">
+              <div class="latency-bar-fill good" id="bar-e2e-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Percentiles -->
+        <div class="percentile-grid" id="percentile-grid">
+          <div class="percentile-item">
+            <div class="percentile-label">p50</div>
+            <div class="percentile-value" id="p50-value">—</div>
+            <div class="percentile-unit">ms</div>
+          </div>
+          <div class="percentile-item">
+            <div class="percentile-label">p90</div>
+            <div class="percentile-value" id="p90-value">—</div>
+            <div class="percentile-unit">ms</div>
+          </div>
+          <div class="percentile-item">
+            <div class="percentile-label">p99</div>
+            <div class="percentile-value" id="p99-value">—</div>
+            <div class="percentile-unit">ms</div>
+          </div>
+          <div class="percentile-item">
+            <div class="percentile-label">Violations</div>
+            <div class="percentile-value" id="violation-count">0</div>
+            <div class="percentile-unit">budget</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- System Health -->
+      <section class="card health-section" id="health-section">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">🛡️</span> System Health
+          </h2>
+          <span class="card-badge badge-healthy" id="health-badge">HEALTHY</span>
+        </div>
+
+        <!-- Health Gauge -->
+        <div class="health-gauge">
+          <div class="gauge-ring">
+            <svg viewBox="0 0 140 140">
+              <circle class="gauge-bg"></circle>
+              <circle class="gauge-fill" id="gauge-fill"></circle>
+            </svg>
+            <div class="gauge-score">
+              <div class="gauge-number" id="gauge-number">100</div>
+              <div class="gauge-label">Health</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Circuit Breaker States -->
+        <h3 class="card-title" style="font-size: 0.85rem; margin-bottom: var(--space-md);">
+          <span class="card-title-icon">⚡</span> Circuit Breakers
+        </h3>
+        <div class="circuit-list" id="circuit-list">
+          <div class="circuit-item" id="circuit-stt" data-circuit="stt">
+            <div class="circuit-info">
+              <div class="circuit-indicator closed" id="indicator-stt"></div>
+              <span class="circuit-name">STT</span>
+            </div>
+            <span class="circuit-state closed" id="state-stt">CLOSED</span>
+          </div>
+          <div class="circuit-item" id="circuit-llm" data-circuit="llm">
+            <div class="circuit-info">
+              <div class="circuit-indicator closed" id="indicator-llm"></div>
+              <span class="circuit-name">LLM</span>
+            </div>
+            <span class="circuit-state closed" id="state-llm">CLOSED</span>
+          </div>
+          <div class="circuit-item" id="circuit-tts" data-circuit="tts">
+            <div class="circuit-info">
+              <div class="circuit-indicator closed" id="indicator-tts"></div>
+              <span class="circuit-name">TTS</span>
+            </div>
+            <span class="circuit-state closed" id="state-tts">CLOSED</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chaos Engineering Controls -->
+      <section class="card chaos-section" id="chaos-section">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">🔧</span> Chaos Engineering Controls
+          </h2>
+          <span class="card-badge badge-warning">TESTING</span>
+        </div>
+
+        <div class="chaos-grid">
+          <div class="chaos-control">
+            <label class="chaos-label">
+              STT Failure Rate
+              <span class="chaos-value" id="chaos-stt-value">0%</span>
+            </label>
+            <input type="range" class="chaos-slider" id="chaos-stt"
+                   min="0" max="100" value="0" step="5">
+          </div>
+          <div class="chaos-control">
+            <label class="chaos-label">
+              LLM Failure Rate
+              <span class="chaos-value" id="chaos-llm-value">0%</span>
+            </label>
+            <input type="range" class="chaos-slider" id="chaos-llm"
+                   min="0" max="100" value="0" step="5">
+          </div>
+          <div class="chaos-control">
+            <label class="chaos-label">
+              TTS Failure Rate
+              <span class="chaos-value" id="chaos-tts-value">0%</span>
+            </label>
+            <input type="range" class="chaos-slider" id="chaos-tts"
+                   min="0" max="100" value="0" step="5">
+          </div>
+        </div>
+
+        <div class="chaos-buttons">
+          <button class="btn-chaos" id="btn-apply-chaos">Apply Failure Rates</button>
+          <button class="btn-chaos" id="btn-reset-chaos">Reset to Normal</button>
+          <button class="btn-chaos danger" id="btn-trip-all">Trip All Circuits</button>
+          <button class="btn-chaos" id="btn-close-all">Close All Circuits</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="js/AudioCapture.js"></script>
+  <script src="js/AudioPlayback.js"></script>
+  <script src="js/WebSocketManager.js"></script>
+  <script src="js/WaveformVisualizer.js"></script>
+  <script src="js/LatencyDashboard.js"></script>
+  <script src="js/DegradationUI.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
